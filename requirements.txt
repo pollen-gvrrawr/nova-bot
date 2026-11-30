@@ -1,0 +1,5 @@
+ncclient
+paramiko>=3.2,<4
+python-dotenv
+requests
+pytest
