@@ -29,7 +29,13 @@ pipeline {
             steps {
                 script {
                     if (fileExists('tests')) {
-                        bat '.venv\\Scripts\\python -m pytest tests --junitxml=test-results.xml'
+                        // pytest exits with 5 when it collects no tests (for example an empty tests/ folder).
+                        def rc = bat(returnStatus: true, script: '.venv\\Scripts\\python -m pytest tests --junitxml=test-results.xml')
+                        if (rc == 5) {
+                            echo 'tests/ has no test files yet, skipping unit tests.'
+                        } else if (rc != 0) {
+                            error "pytest failed with exit code ${rc}"
+                        }
                     } else {
                         echo 'No tests/ folder yet, skipping unit tests.'
                     }

@@ -119,9 +119,9 @@ Jenkins builds every branch and pull request using the `Jenkinsfile`. Each build
 
 1. Install Java 21, Git and Python 3.12+ system-wide (so they are on the system PATH).
 2. Install the Jenkins LTS Windows installer from https://www.jenkins.io/download/. It runs as the `Jenkins` service at http://localhost:8080.
-3. Open http://localhost:8080 and unlock Jenkins with the initial admin password. Print it from an administrator PowerShell window:
+3. Open http://localhost:8080 and unlock Jenkins with the initial admin password. The unlock page shows the path of the file that holds it, which depends on the Jenkins version and the account the service runs as. Print it from an administrator PowerShell window, for example:
    ```
-   Get-Content "C:\Windows\System32\config\systemprofile\AppData\Local\Jenkins\.jenkins\secrets\initialAdminPassword"
+   Get-Content "<path shown on the unlock page>"
    ```
 4. Choose **Install suggested plugins**, then create an admin user.
 5. Create a GitHub personal access token at **GitHub Settings > Developer settings > Personal access tokens > Tokens (classic)**. Use a classic token: fine-grained tokens cannot access a repository owned by another user's personal account. Tick the `public_repo` and `repo:status` scopes (or the whole `repo` scope if the repository is private). You must be a collaborator on the repository for Jenkins to report build results.
