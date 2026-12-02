@@ -124,7 +124,7 @@ Jenkins builds every branch and pull request using the `Jenkinsfile`. Each build
    Get-Content "C:\Windows\System32\config\systemprofile\AppData\Local\Jenkins\.jenkins\secrets\initialAdminPassword"
    ```
 4. Choose **Install suggested plugins**, then create an admin user.
-5. Create a GitHub personal access token (fine-grained, access to `pollen-gvrrawr/nova-bot`, with read access to **Contents**, **Metadata**, **Pull requests** and **Commit statuses**, plus write access to **Commit statuses** so Jenkins can report build results).
+5. Create a GitHub personal access token at **GitHub Settings > Developer settings > Personal access tokens > Tokens (classic)**. Use a classic token: fine-grained tokens cannot access a repository owned by another user's personal account. Tick the `public_repo` and `repo:status` scopes (or the whole `repo` scope if the repository is private). You must be a collaborator on the repository for Jenkins to report build results.
 6. In Jenkins, go to **Manage Jenkins > Credentials > System > Global credentials > Add Credentials**:
    - Kind: **Username with password**
    - Username: your GitHub username
