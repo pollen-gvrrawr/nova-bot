@@ -1,0 +1,46 @@
+// CI pipeline for NOVA. Runs on a Windows Jenkins agent with Python on the PATH.
+pipeline {
+    agent any
+
+    options {
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+        timeout(time: 15, unit: 'MINUTES')
+    }
+
+    stages {
+        stage('Set up Python') {
+            steps {
+                bat 'python --version'
+                bat 'python -m venv .venv'
+                bat '.venv\\Scripts\\python -m pip install --upgrade pip'
+                bat '.venv\\Scripts\\python -m pip install -r requirements.txt'
+            }
+        }
+
+        stage('Syntax check') {
+            steps {
+                // Compiles every .py file without running it. The scripts/ files
+                // connect to the router and Webex when run, so they are never executed here.
+                bat '.venv\\Scripts\\python -m compileall -q -x "\\.venv" .'
+            }
+        }
+
+        stage('Unit tests') {
+            steps {
+                script {
+                    if (fileExists('tests')) {
+                        bat '.venv\\Scripts\\python -m pytest tests --junitxml=test-results.xml'
+                    } else {
+                        echo 'No tests/ folder yet, skipping unit tests.'
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            junit allowEmptyResults: true, testResults: 'test-results.xml'
+        }
+    }
+}

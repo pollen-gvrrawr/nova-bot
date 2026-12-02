@@ -54,11 +54,12 @@ nova-bot/
 │   ├── test_netconf_connection.py   # checks NETCONF access to the router
 │   └── test_webex_bot.py            # checks the bot can post to the Webex space
 ├── .env.example                     # template for local settings (copy to .env)
+├── Jenkinsfile                      # CI pipeline: install, syntax check, unit tests
 ├── requirements.txt
 └── README.md
 ```
 
-Planned additions: `bot/` (Webex listener and command parser), `netconf_ops/` (config changes and verification), `tests/` (unit tests) and a `Jenkinsfile`.
+Planned additions: `bot/` (Webex listener and command parser), `netconf_ops/` (config changes and verification) and `tests/` (unit tests).
 
 ## Setup
 
@@ -105,6 +106,37 @@ python scripts/test_webex_bot.py
 ```
 
 The first should print a NETCONF session ID and the router's hostname. The second should post a message in the Webex space.
+
+## Continuous integration (Jenkins)
+
+Jenkins builds every branch and pull request using the `Jenkinsfile`. Each build:
+
+1. Creates a virtual environment and installs `requirements.txt`.
+2. Compiles every `.py` file to catch syntax errors. The `scripts/` files are never run, because they connect to the router and post to Webex.
+3. Runs `pytest tests` and publishes the results. This step is skipped until a `tests/` folder exists.
+
+### Setting up Jenkins on a Windows machine
+
+1. Install Java 21, Git and Python 3.12+ system-wide (so they are on the system PATH).
+2. Install the Jenkins LTS Windows installer from https://www.jenkins.io/download/. It runs as the `Jenkins` service at http://localhost:8080.
+3. Open http://localhost:8080 and unlock Jenkins with the initial admin password. Print it from an administrator PowerShell window:
+   ```
+   Get-Content "C:\Windows\System32\config\systemprofile\AppData\Local\Jenkins\.jenkins\secrets\initialAdminPassword"
+   ```
+4. Choose **Install suggested plugins**, then create an admin user.
+5. Create a GitHub personal access token (fine-grained, access to `pollen-gvrrawr/nova-bot`, with read access to **Contents**, **Metadata**, **Pull requests** and **Commit statuses**, plus write access to **Commit statuses** so Jenkins can report build results).
+6. In Jenkins, go to **Manage Jenkins > Credentials > System > Global credentials > Add Credentials**:
+   - Kind: **Username with password**
+   - Username: your GitHub username
+   - Password: the token
+   - ID: `github-token`
+7. Go to **New Item**, enter `nova-bot`, choose **Multibranch Pipeline**, then:
+   - **Branch Sources > Add source > GitHub**, credentials `github-token`, repository URL `https://github.com/pollen-gvrrawr/nova-bot.git`.
+   - **Build Configuration**: by Jenkinsfile.
+   - **Scan Multibranch Pipeline Triggers**: tick **Periodically if not otherwise run**, interval **5 minutes**.
+8. Save. Jenkins scans the repository and starts a build for each branch and open pull request.
+
+A Jenkins server on `localhost` cannot receive GitHub webhooks, so it checks for changes every 5 minutes. To build instantly instead, expose Jenkins with a tunnel (for example ngrok) and add a webhook in GitHub at **Settings > Webhooks** pointing to `https://<public-url>/github-webhook/`.
 
 ## Contributing
 
