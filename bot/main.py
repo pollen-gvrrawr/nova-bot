@@ -1,6 +1,6 @@
 """Run NOVA: poll the Webex room, run commands, post the results.
 
-    python -m bot.main
+    python -m bot
 
 Stop it with Ctrl+C.
 """
@@ -78,8 +78,12 @@ def run():
         time.sleep(POLL_SECONDS)
 
 
-if __name__ == "__main__":
+def main():
     try:
         run()
     except KeyboardInterrupt:
         print("\nNOVA stopped.")
+
+
+if __name__ == "__main__":
+    main()
