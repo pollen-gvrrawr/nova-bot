@@ -22,25 +22,25 @@ def test_pull_request_build_passed():
         "CHANGE_TITLE": "Document the GitHub webhook",
     }
     assert build_message(env) == (
-        f"✅ Jenkins build #3 passed: [PR #40]({REPO_URL}/pull/40) Document the GitHub webhook"
+        f"Jenkins build #3 passed: [PR #40]({REPO_URL}/pull/40) Document the GitHub webhook"
     )
 
 
 def test_pull_request_without_title():
     env = {"BUILD_RESULT": "SUCCESS", "BUILD_NUMBER": "1", "CHANGE_ID": "7"}
-    assert build_message(env) == f"✅ Jenkins build #1 passed: [PR #7]({REPO_URL}/pull/7)"
+    assert build_message(env) == f"Jenkins build #1 passed: [PR #7]({REPO_URL}/pull/7)"
 
 
 def test_branch_build_failed_links_the_commit():
     env = {"BUILD_RESULT": "FAILURE", "BUILD_NUMBER": "12", "BRANCH_NAME": "main", "GIT_COMMIT": COMMIT}
     assert build_message(env) == (
-        f"❌ Jenkins build #12 failed: branch main at [c641bd7]({REPO_URL}/commit/{COMMIT})"
+        f"Jenkins build #12 failed: branch main at [c641bd7]({REPO_URL}/commit/{COMMIT})"
     )
 
 
 def test_branch_build_without_commit():
     env = {"BUILD_RESULT": "SUCCESS", "BUILD_NUMBER": "2", "BRANCH_NAME": "main"}
-    assert build_message(env) == "✅ Jenkins build #2 passed: branch main"
+    assert build_message(env) == "Jenkins build #2 passed: branch main"
 
 
 # text written by other people is posted as plain text
@@ -90,18 +90,18 @@ def test_branch_name_is_plain_text():
 
 def test_commit_that_is_not_a_hash_is_not_linked():
     env = {"BUILD_RESULT": "SUCCESS", "BUILD_NUMBER": "1", "BRANCH_NAME": "main", "GIT_COMMIT": "abc)[x](https://evil.example"}
-    assert build_message(env) == "✅ Jenkins build #1 passed: branch main"
+    assert build_message(env) == "Jenkins build #1 passed: branch main"
 
 
 @pytest.mark.parametrize(
     "result, start",
     [
-        ("SUCCESS", "✅ Jenkins build #5 passed"),
-        ("UNSTABLE", "⚠️ Jenkins build #5 is unstable (some tests failed)"),
-        ("FAILURE", "❌ Jenkins build #5 failed"),
-        ("ABORTED", "⏹️ Jenkins build #5 was stopped"),
-        ("failure", "❌ Jenkins build #5 failed"),
-        ("NOT_BUILT", "❔ Jenkins build #5 finished with result NOT_BUILT"),
+        ("SUCCESS", "Jenkins build #5 passed"),
+        ("UNSTABLE", "Jenkins build #5 is unstable (some tests failed)"),
+        ("FAILURE", "Jenkins build #5 failed"),
+        ("ABORTED", "Jenkins build #5 was stopped"),
+        ("failure", "Jenkins build #5 failed"),
+        ("NOT_BUILT", "Jenkins build #5 finished with result NOT_BUILT"),
     ],
 )
 def test_each_result(result, start):
@@ -142,7 +142,7 @@ def test_main_sends_the_build_message():
     send = MagicMock()
     env = {"WEBEX_BOT_TOKEN": "tok", "WEBEX_ROOM_ID": "room-1", "BUILD_RESULT": "SUCCESS", "BUILD_NUMBER": "4", "BRANCH_NAME": "main"}
     assert main(env, send=send) == 0
-    send.assert_called_once_with("tok", "room-1", "✅ Jenkins build #4 passed: branch main")
+    send.assert_called_once_with("tok", "room-1", "Jenkins build #4 passed: branch main")
 
 
 @pytest.mark.parametrize(

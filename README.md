@@ -180,7 +180,7 @@ Webhooks only arrive while the Jenkins laptop is on and ngrok is running. The 5-
 
 After every build, Jenkins posts the result in the NOVA Webex space through `ci/notify_webex.py`, for example:
 
-> ✅ Jenkins build #3 passed: PR #40 Document the GitHub webhook
+> Jenkins build #3 passed: PR #40 Document the GitHub webhook
 
 The message links to the pull request or commit on GitHub, never to Jenkins, so the Jenkins address is not shared in the room. To turn it on, add two credentials in **Manage Jenkins > Credentials > System > Global credentials > Add Credentials**, both of kind **Secret text**:
 

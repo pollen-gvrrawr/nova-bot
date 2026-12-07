@@ -35,10 +35,10 @@ REPO_URL = "https://github.com/pollen-gvrrawr/nova-bot"
 TIMEOUT = 10
 
 RESULTS = {
-    "SUCCESS": ("✅", "passed"),
-    "UNSTABLE": ("⚠️", "is unstable (some tests failed)"),
-    "FAILURE": ("❌", "failed"),
-    "ABORTED": ("⏹️", "was stopped"),
+    "SUCCESS": "passed",
+    "UNSTABLE": "is unstable (some tests failed)",
+    "FAILURE": "failed",
+    "ABORTED": "was stopped",
 }
 
 
@@ -61,7 +61,7 @@ def plain_text(text, limit=MAX_TITLE):
 def build_message(env):
     """Return the Markdown message for one build."""
     result = env.get("BUILD_RESULT", "UNKNOWN").upper()
-    icon, outcome = RESULTS.get(result, ("❔", f"finished with result {result}"))
+    outcome = RESULTS.get(result, f"finished with result {result}")
     number = env.get("BUILD_NUMBER", "?")
 
     change_id = env.get("CHANGE_ID", "")
@@ -79,7 +79,7 @@ def build_message(env):
         if commit and all(ch in "0123456789abcdef" for ch in commit.lower()):
             target += f" at [{commit[:7]}]({REPO_URL}/commit/{commit})"
 
-    return f"{icon} Jenkins build #{number} {outcome}: {target}"
+    return f"Jenkins build #{number} {outcome}: {target}"
 
 
 def send_message(token, room_id, markdown, urlopen=urllib.request.urlopen):
