@@ -113,7 +113,17 @@ Jenkins builds every branch and pull request using the `Jenkinsfile`. Each build
 
 1. Creates a virtual environment and installs `requirements.txt`.
 2. Compiles every `.py` file to catch syntax errors. The `scripts/` files are never run, because they connect to the router and post to Webex.
-3. Runs `pytest tests` and publishes the results. This step is skipped until a `tests/` folder exists.
+3. Runs the unit tests in `tests/` with pytest and publishes the results.
+
+GitHub sends a webhook to Jenkins on every push and pull request, so a build starts within seconds. The result shows as a check on the commit and the pull request.
+
+To run the same tests on your own machine (no router or Webex needed):
+
+```
+python -m pytest
+```
+
+`pytest.ini` limits pytest to `tests/`, so the connection scripts in `scripts/` are never run.
 
 ### Setting up Jenkins on a Windows machine
 
@@ -136,7 +146,35 @@ Jenkins builds every branch and pull request using the `Jenkinsfile`. Each build
    - **Scan Multibranch Pipeline Triggers**: tick **Periodically if not otherwise run**, interval **5 minutes**.
 8. Save. Jenkins scans the repository and starts a build for each branch and open pull request.
 
-A Jenkins server on `localhost` cannot receive GitHub webhooks, so it checks for changes every 5 minutes. To build instantly instead, expose Jenkins with a tunnel (for example ngrok) and add a webhook in GitHub at **Settings > Webhooks** pointing to `https://<public-url>/github-webhook/`.
+9. Go to **Manage Jenkins > System > GitHub API usage** and choose **Throttle at/near rate limit**. The default spreads requests out evenly and can pause scans for several minutes.
+
+### GitHub webhook (builds start within seconds)
+
+GitHub cannot reach `localhost`, so Jenkins is exposed through an [ngrok](https://ngrok.com) tunnel with a fixed free domain.
+
+The real address is kept out of this public README. Ask the person who runs Jenkins for it; repo admins can also see it in the webhook under **Settings > Webhooks**. Below, `<your-ngrok-domain>` stands for it (for example `something-random.ngrok-free.dev`).
+
+1. Sign up at ngrok.com. Your free domain is shown under **Share Localhost**.
+2. Install ngrok (`winget install ngrok.ngrok` or the Microsoft Store) and save your authtoken. Copy the command from the ngrok dashboard; never commit the token.
+   ```
+   ngrok config add-authtoken <your authtoken>
+   ```
+3. Start the tunnel and leave the window open:
+   ```
+   ngrok http 8080 --url https://<your-ngrok-domain>
+   ```
+4. Jenkins is now reachable from the internet, so lock it down in **Manage Jenkins > Security** before adding the webhook:
+   - use a strong admin password
+   - untick **Allow users to sign up**
+   - under **Authorization**, choose **Logged-in users can do anything** and untick **Allow anonymous read access**, so visitors cannot see jobs or builds without logging in
+5. In **Manage Jenkins > System**, set **Jenkins URL** to `https://<your-ngrok-domain>/`.
+6. The repository owner adds the webhook at **Settings > Webhooks > Add webhook**:
+   - Payload URL: `https://<your-ngrok-domain>/github-webhook/` (with the trailing `/`)
+   - Content type: `application/json`
+   - Events: **Let me select individual events** > **Pushes** and **Pull requests**
+7. Check it: the ping under **Recent Deliveries** shows response 200, and in Jenkins **nova-bot > Multibranch Pipeline Events** lists each push a few seconds after it happens.
+
+Webhooks only arrive while the Jenkins laptop is on and ngrok is running. The 5-minute scan from step 7 above stays on as a backup, so anything pushed while it was off is built when it comes back.
 
 ## Contributing
 
