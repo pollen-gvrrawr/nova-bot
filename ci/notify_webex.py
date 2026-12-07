@@ -10,11 +10,18 @@ before requirements.txt was installed.
 Settings come from environment variables:
   WEBEX_BOT_TOKEN, WEBEX_ROOM_ID  from the Jenkins credentials webex-bot-token and webex-room-id
   BUILD_RESULT                    SUCCESS, UNSTABLE, FAILURE or ABORTED (set by the Jenkinsfile)
-  BUILD_NUMBER, BRANCH_NAME, GIT_COMMIT, CHANGE_ID, CHANGE_TITLE, CHANGE_URL  set by Jenkins
+  BUILD_NUMBER, BRANCH_NAME, GIT_COMMIT, CHANGE_ID, CHANGE_TITLE  set by Jenkins
 
-The message links to GitHub, not to Jenkins, so the Jenkins address is never
-posted in the room. A notification problem never fails the build: the script
-prints why and exits with 0.
+Security:
+- The Jenkinsfile never runs this for pull requests from forks, because their
+  copy of this file could be changed to send the token somewhere else.
+- PR titles and branch names are written by whoever opened them, so they are
+  posted as plain text: no links, mentions or formatting.
+- Links are built from REPO_URL and point to GitHub, never to Jenkins, so the
+  Jenkins address is not posted in the room.
+- The token is only sent to Webex and is never printed.
+
+A notification problem never fails the build: the script prints why and exits with 0.
 """
 
 import json
@@ -35,23 +42,41 @@ RESULTS = {
 }
 
 
+MAX_TITLE = 100
+
+
+def plain_text(text, limit=MAX_TITLE):
+    """Make text written by someone else (a PR title or branch name) safe to post.
+
+    Removes characters that Webex Markdown or HTML would treat as formatting,
+    links or mentions, joins it onto one line and shortens it.
+    """
+    text = " ".join(str(text).split())
+    text = "".join(ch for ch in text if ch not in "<>[]()`*_~#|\\@!")
+    if len(text) > limit:
+        text = text[: limit - 1].rstrip() + "…"
+    return text
+
+
 def build_message(env):
     """Return the Markdown message for one build."""
     result = env.get("BUILD_RESULT", "UNKNOWN").upper()
     icon, outcome = RESULTS.get(result, ("❔", f"finished with result {result}"))
     number = env.get("BUILD_NUMBER", "?")
 
-    change_id = env.get("CHANGE_ID")
+    change_id = env.get("CHANGE_ID", "")
     if change_id:  # a pull request build
-        url = env.get("CHANGE_URL") or f"{REPO_URL}/pull/{change_id}"
-        target = f"[PR #{change_id}]({url})"
-        title = env.get("CHANGE_TITLE")
+        if not change_id.isdigit():
+            change_id = plain_text(change_id, 10)
+        # Links are always built from REPO_URL, never taken from the environment.
+        target = f"[PR #{change_id}]({REPO_URL}/pull/{change_id})"
+        title = plain_text(env.get("CHANGE_TITLE", ""))
         if title:
             target += f" {title}"
     else:  # a branch build
-        target = f"branch `{env.get('BRANCH_NAME', 'unknown')}`"
-        commit = env.get("GIT_COMMIT")
-        if commit:
+        target = f"branch {plain_text(env.get('BRANCH_NAME', 'unknown'), 60)}"
+        commit = env.get("GIT_COMMIT", "")
+        if commit and all(ch in "0123456789abcdef" for ch in commit.lower()):
             target += f" at [{commit[:7]}]({REPO_URL}/commit/{commit})"
 
     return f"{icon} Jenkins build #{number} {outcome}: {target}"

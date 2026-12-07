@@ -52,6 +52,12 @@ pipeline {
             // webex-bot-token and webex-room-id (Secret text). If they are missing or
             // Webex is unreachable, the build result is not changed.
             script {
+                // A pull request from a fork runs the fork's own files, including
+                // ci\notify_webex.py, so it must never receive the bot token.
+                if (env.CHANGE_FORK) {
+                    echo 'Webex notification skipped: pull requests from forks never get the bot token.'
+                    return
+                }
                 try {
                     withCredentials([
                         string(credentialsId: 'webex-bot-token', variable: 'WEBEX_BOT_TOKEN'),

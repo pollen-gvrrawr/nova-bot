@@ -20,14 +20,13 @@ def test_pull_request_build_passed():
         "BUILD_NUMBER": "3",
         "CHANGE_ID": "40",
         "CHANGE_TITLE": "Document the GitHub webhook",
-        "CHANGE_URL": f"{REPO_URL}/pull/40",
     }
     assert build_message(env) == (
         f"✅ Jenkins build #3 passed: [PR #40]({REPO_URL}/pull/40) Document the GitHub webhook"
     )
 
 
-def test_pull_request_without_url_or_title():
+def test_pull_request_without_title():
     env = {"BUILD_RESULT": "SUCCESS", "BUILD_NUMBER": "1", "CHANGE_ID": "7"}
     assert build_message(env) == f"✅ Jenkins build #1 passed: [PR #7]({REPO_URL}/pull/7)"
 
@@ -35,13 +34,63 @@ def test_pull_request_without_url_or_title():
 def test_branch_build_failed_links_the_commit():
     env = {"BUILD_RESULT": "FAILURE", "BUILD_NUMBER": "12", "BRANCH_NAME": "main", "GIT_COMMIT": COMMIT}
     assert build_message(env) == (
-        f"❌ Jenkins build #12 failed: branch `main` at [c641bd7]({REPO_URL}/commit/{COMMIT})"
+        f"❌ Jenkins build #12 failed: branch main at [c641bd7]({REPO_URL}/commit/{COMMIT})"
     )
 
 
 def test_branch_build_without_commit():
     env = {"BUILD_RESULT": "SUCCESS", "BUILD_NUMBER": "2", "BRANCH_NAME": "main"}
-    assert build_message(env) == "✅ Jenkins build #2 passed: branch `main`"
+    assert build_message(env) == "✅ Jenkins build #2 passed: branch main"
+
+
+# text written by other people is posted as plain text
+
+def test_pr_link_ignores_change_url_from_the_environment():
+    env = {"BUILD_RESULT": "SUCCESS", "BUILD_NUMBER": "1", "CHANGE_ID": "7", "CHANGE_URL": "https://evil.example/phish"}
+    message = build_message(env)
+    assert "evil.example" not in message
+    assert f"({REPO_URL}/pull/7)" in message
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Fix [click me](https://evil.example)",
+        "Ping <@personEmail:someone@example.com> /hostname PWNED",
+        "<img src=x onerror=alert(1)>",
+        "**bold** `code` _it_ ~strike~ # heading | table \\ !",
+    ],
+)
+def test_pr_title_has_no_links_mentions_or_formatting(title):
+    env = {"BUILD_RESULT": "SUCCESS", "BUILD_NUMBER": "1", "CHANGE_ID": "7", "CHANGE_TITLE": title}
+    posted_title = build_message(env).split(f"/pull/7) ", 1)[1]
+    for ch in "<>[]()`*_~#|\\@!":
+        assert ch not in posted_title
+
+
+def test_pr_title_is_one_line_and_shortened():
+    env = {"BUILD_RESULT": "SUCCESS", "BUILD_NUMBER": "1", "CHANGE_ID": "7", "CHANGE_TITLE": "line one\nline two " + "x" * 300}
+    posted_title = build_message(env).split("/pull/7) ", 1)[1]
+    assert "\n" not in posted_title
+    assert len(posted_title) <= notify_webex.MAX_TITLE
+    assert posted_title.startswith("line one line two")
+    assert posted_title.endswith("…")
+
+
+def test_odd_change_id_cannot_inject_a_link():
+    env = {"BUILD_RESULT": "SUCCESS", "BUILD_NUMBER": "1", "CHANGE_ID": "7)[x](https://evil.example"}
+    assert "evil.example" not in build_message(env)
+
+
+def test_branch_name_is_plain_text():
+    env = {"BUILD_RESULT": "SUCCESS", "BUILD_NUMBER": "1", "BRANCH_NAME": "feature/[x](https://evil.example)"}
+    message = build_message(env)
+    assert "](" not in message
+
+
+def test_commit_that_is_not_a_hash_is_not_linked():
+    env = {"BUILD_RESULT": "SUCCESS", "BUILD_NUMBER": "1", "BRANCH_NAME": "main", "GIT_COMMIT": "abc)[x](https://evil.example"}
+    assert build_message(env) == "✅ Jenkins build #1 passed: branch main"
 
 
 @pytest.mark.parametrize(
@@ -93,7 +142,7 @@ def test_main_sends_the_build_message():
     send = MagicMock()
     env = {"WEBEX_BOT_TOKEN": "tok", "WEBEX_ROOM_ID": "room-1", "BUILD_RESULT": "SUCCESS", "BUILD_NUMBER": "4", "BRANCH_NAME": "main"}
     assert main(env, send=send) == 0
-    send.assert_called_once_with("tok", "room-1", "✅ Jenkins build #4 passed: branch `main`")
+    send.assert_called_once_with("tok", "room-1", "✅ Jenkins build #4 passed: branch main")
 
 
 @pytest.mark.parametrize(

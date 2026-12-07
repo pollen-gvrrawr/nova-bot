@@ -191,6 +191,12 @@ The message links to the pull request or commit on GitHub, never to Jenkins, so 
 
 Without them, builds still run and the notification is skipped. A Webex problem never changes the build result.
 
+Security rules for this step:
+
+- Use the **same bot token** as NOVA. The bot ignores its own messages, so a build message can never be run as a command.
+- Pull requests from forks never get the token, because they run the fork's own copy of `ci/notify_webex.py`. Their result still shows as a check on GitHub.
+- PR titles and branch names are posted as plain text (no links, mentions or formatting), because anyone opening a PR chooses them.
+
 ## Contributing
 
 The `main` branch is protected. All changes go through a pull request.
