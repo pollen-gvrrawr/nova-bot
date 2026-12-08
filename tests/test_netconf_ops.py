@@ -62,10 +62,61 @@ def test_invalid_hostnames(name):
         ("GigabitEthernet0/0/1", ("GigabitEthernet", "0/0/1")),
         ("Loopback10", ("Loopback", "10")),
         ("GigabitEthernet2.100", ("GigabitEthernet", "2.100")),
+        ("gigabitethernet1", ("GigabitEthernet", "1")),
+        ("GIGABITETHERNET1", ("GigabitEthernet", "1")),
+        ("gigabitEthernet0/0/1", ("GigabitEthernet", "0/0/1")),
+        ("loopback10", ("Loopback", "10")),
+        ("tengigabitethernet1/0/1", ("TenGigabitEthernet", "1/0/1")),
+        # short names, like the IOS CLI
+        ("Gi1", ("GigabitEthernet", "1")),
+        ("gi1", ("GigabitEthernet", "1")),
+        ("Gig1", ("GigabitEthernet", "1")),
+        ("g1", ("GigabitEthernet", "1")),
+        ("Gi0/0/1.100", ("GigabitEthernet", "0/0/1.100")),
+        ("Lo10", ("Loopback", "10")),
+        ("Tu0", ("Tunnel", "0")),
+        ("Te1/0/1", ("TenGigabitEthernet", "1/0/1")),
+        ("Fa0/1", ("FastEthernet", "0/1")),
+        ("Fo1/0/1", ("FortyGigabitEthernet", "1/0/1")),
+        ("Hu0/0/1", ("HundredGigE", "0/0/1")),
+        ("Vl10", ("Vlan", "10")),
+        ("Se0/0/0", ("Serial", "0/0/0")),
+        ("Eth0", ("Ethernet", "0")),
+        # a type NOVA does not know is passed on as typed, and the router decides
+        ("BDI1", ("BDI", "1")),
     ],
 )
 def test_split_interface(interface, expected):
     assert changes.split_interface(interface) == expected
+
+
+@pytest.mark.parametrize(
+    "interface, choices",
+    [
+        ("T1", "Tunnel or TenGigabitEthernet"),
+        ("f0/1", "FortyGigabitEthernet or FastEthernet"),
+    ],
+)
+def test_split_interface_rejects_ambiguous_short_names(interface, choices):
+    with pytest.raises(ValueError, match="Type more of the interface name") as error:
+        changes.split_interface(interface)
+    for choice in choices.split(" or "):
+        assert choice in str(error.value)
+
+
+def test_short_name_reaches_the_device_as_the_full_name():
+    xml = changes.description_xml("Gi1", "Uplink to ISP")
+    assert "<GigabitEthernet>" in xml
+    assert "<name>1</name>" in xml
+
+
+def test_apply_change_reports_an_ambiguous_interface_without_contacting_the_router(monkeypatch):
+    connect = MagicMock()
+    monkeypatch.setattr(netconf_ops, "connect", connect)
+    result = netconf_ops.apply_change("description", ["T1", "Uplink"])
+    assert result["success"] is False
+    assert "Type more of the interface name" in result["message"]
+    connect.assert_not_called()
 
 
 @pytest.mark.parametrize("interface", ["Gi", "1", "Gigabit Ethernet1", "", "Gi1<x>"])
@@ -117,6 +168,12 @@ def test_description_xml():
     assert "<description>Uplink to ISP</description>" in xml
 
 
+def test_description_xml_accepts_any_capitalization():
+    xml = changes.description_xml("gigabitethernet2", "Uplink to ISP")
+    assert "<GigabitEthernet>" in xml
+    assert "<name>2</name>" in xml
+
+
 def test_description_xml_escapes_special_characters():
     xml = changes.description_xml("GigabitEthernet2", "R&D <lab>")
     assert "<description>R&amp;D &lt;lab&gt;</description>" in xml
@@ -162,6 +219,12 @@ def test_verify_hostname_missing():
 def test_verify_description_matches():
     session = fake_session(DESCRIPTION_GI2)
     assert verify.verify_description(session, "GigabitEthernet2", "Uplink to ISP") == (True, "Uplink to ISP")
+
+
+def test_verify_description_accepts_any_capitalization():
+    session = fake_session(DESCRIPTION_GI2)
+    assert verify.verify_description(session, "GIGABITETHERNET2", "Uplink to ISP") == (True, "Uplink to ISP")
+    assert "<GigabitEthernet><name>2</name></GigabitEthernet>" in session.get_config.call_args.kwargs["filter"][1]
 
 
 def test_verify_description_differs():

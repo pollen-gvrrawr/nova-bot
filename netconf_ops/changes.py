@@ -12,12 +12,53 @@ def validate_hostname(name):
         raise ValueError("Hostname must start with a letter and use only letters, digits and hyphens (max 63).")
 
 
+# Interface types as the Cisco-IOS-XE-native YANG model spells them. YANG element
+# names are case-sensitive, so what the user types is matched to these.
+INTERFACE_TYPES = (
+    "GigabitEthernet",
+    "TenGigabitEthernet",
+    "FortyGigabitEthernet",
+    "HundredGigE",
+    "FastEthernet",
+    "Ethernet",
+    "Loopback",
+    "Tunnel",
+    "Vlan",
+    "Serial",
+)
+
+
+def full_interface_type(typed):
+    """Return the full interface type for what the user typed, like the IOS CLI.
+
+    Capitalization does not matter, and any start of a name works as long as it
+    matches only one type: 'gi', 'Gig' and 'GIGABITETHERNET' all give
+    'GigabitEthernet'. A start that matches several types, such as 'T' (Tunnel or
+    TenGigabitEthernet), raises ValueError. A type not in the list is returned as
+    typed, so the router decides whether it exists.
+    """
+    lowered = typed.lower()
+    for name in INTERFACE_TYPES:
+        if name.lower() == lowered:
+            return name
+    matches = [name for name in INTERFACE_TYPES if name.lower().startswith(lowered)]
+    if len(matches) == 1:
+        return matches[0]
+    if len(matches) > 1:
+        raise ValueError(f"'{typed}' could be {' or '.join(matches)}. Type more of the interface name.")
+    return typed
+
+
 def split_interface(interface):
-    """'GigabitEthernet1' -> ('GigabitEthernet', '1')"""
+    """'GigabitEthernet1' -> ('GigabitEthernet', '1')
+
+    Short and lowercase names work too: 'gi1', 'Gig1' and 'gigabitethernet1'
+    also give ('GigabitEthernet', '1').
+    """
     match = re.fullmatch(r"([A-Za-z]+)([0-9/.]+)", interface)
     if not match:
-        raise ValueError(f"'{interface}' is not a valid interface name, for example GigabitEthernet1.")
-    return match.group(1), match.group(2)
+        raise ValueError(f"'{interface}' is not a valid interface name, for example GigabitEthernet1 or Gi1.")
+    return full_interface_type(match.group(1)), match.group(2)
 
 
 def validate_loopback(number, ip, mask):
