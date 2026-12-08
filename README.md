@@ -176,6 +176,27 @@ The real address is kept out of this public README. Ask the person who runs Jenk
 
 Webhooks only arrive while the Jenkins laptop is on and ngrok is running. The 5-minute scan from step 7 above stays on as a backup, so anything pushed while it was off is built when it comes back.
 
+### Build results in the Webex room
+
+After every build, Jenkins posts the result in the NOVA Webex space through `ci/notify_webex.py`, for example:
+
+> Jenkins build #3 passed: PR #40 Document the GitHub webhook
+
+The message links to the pull request or commit on GitHub, never to Jenkins, so the Jenkins address is not shared in the room. To turn it on, add two credentials in **Manage Jenkins > Credentials > System > Global credentials > Add Credentials**, both of kind **Secret text**:
+
+| ID                | Secret                                |
+| ----------------- | ------------------------------------- |
+| `webex-bot-token` | the bot token (`WEBEX_BOT_TOKEN`)     |
+| `webex-room-id`   | the room ID (`WEBEX_ROOM_ID`)         |
+
+Without them, builds still run and the notification is skipped. A Webex problem never changes the build result.
+
+Security rules for this step:
+
+- Use the **same bot token** as NOVA. The bot ignores its own messages, so a build message can never be run as a command.
+- Pull requests from forks never get the token, because they run the fork's own copy of `ci/notify_webex.py`. Their result still shows as a check on GitHub.
+- PR titles and branch names are posted as plain text (no links, mentions or formatting), because anyone opening a PR chooses them.
+
 ## Contributing
 
 The `main` branch is protected. All changes go through a pull request.
