@@ -7,7 +7,7 @@ parse("NOVA /loopback 10 10.10.10.1 255.255.255.255")
 HELP_TEXT = """**NOVA commands**
 
 - `/hostname <name>`: change the device hostname. Example: `/hostname BRANCH-R1`
-- `/description <interface> <text>`: set an interface description. Example: `/description GigabitEthernet2 Uplink to ISP`
+- `/description <interface> <text>`: set an interface description. Example: `/description Gi1 Uplink to ISP`
 - `/loopback <number> <ip> <mask>`: create a loopback interface. Example: `/loopback 10 10.10.10.1 255.255.255.255`
 - `/help`: show this list
 

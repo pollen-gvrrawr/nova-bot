@@ -24,7 +24,7 @@ Send these in the NOVA Webex space. In a group space, mention the bot first, for
 | `/help`                           | Lists the commands           | `/help`                                       |
 
 - **Hostname**: starts with a letter, then letters, digits or hyphens, up to 63 characters.
-- **Description**: everything after the interface name becomes the description, spaces included. The interface must exist on the router.
+- **Description**: everything after the interface name becomes the description, spaces included. The interface must exist on the router. Like the router's own CLI, the interface name works in any capitalization and can be shortened, for example `Gi1`, `gig1` or `gigabitethernet1` for `GigabitEthernet1`. A short name that fits more than one type, such as `T1` (Tunnel or TenGigabitEthernet), gets a reply asking for more of the name. Write the interface as one word: `Gi1`, not `Gi 1`.
 - **Loopback**: number from 0 to 2147483647, a valid IPv4 address and a subnet mask. All three are required.
 
 ### What NOVA replies
@@ -130,14 +130,14 @@ On macOS or Linux, activate with `source .venv/bin/activate`. The prompt starts 
 
 Copy `.env.example` to `.env` and fill in the values. Ask the team for the bot token and room ID. `.env` is in `.gitignore`; never commit it.
 
-| Setting           | What it is                                                     |
-| ----------------- | -------------------------------------------------------------- |
-| `WEBEX_BOT_TOKEN` | The NOVA bot's access token                                    |
-| `WEBEX_ROOM_ID`   | The ID of the Webex space NOVA listens in                      |
-| `DEVICE_HOST`     | The router's IP address from `show ip interface brief`         |
-| `DEVICE_USER`     | Router username                                                |
-| `DEVICE_PASS`     | Router password                                                |
-| `DEVICE_PORT`     | Optional. NETCONF port, default `830`                          |
+| Setting           | What it is                                                       |
+| ----------------- | ---------------------------------------------------------------- |
+| `WEBEX_BOT_TOKEN` | The NOVA bot's access token                                      |
+| `WEBEX_ROOM_ID`   | The ID of the Webex space NOVA listens in                        |
+| `DEVICE_HOST`     | The router's IP address from `show ip interface brief`           |
+| `DEVICE_USER`     | Router username                                                  |
+| `DEVICE_PASS`     | Router password                                                  |
+| `DEVICE_PORT`     | Optional. NETCONF port, default `830`                            |
 | `POLL_SECONDS`    | Optional. How often the bot checks for new messages, default `5` |
 
 ### 4. Check the connections
@@ -171,16 +171,16 @@ The unit tests use fake Webex and router responses, so neither needs to be runni
 
 ## Troubleshooting
 
-| Problem | Fix |
-| ------- | --- |
-| `ModuleNotFoundError: No module named 'dotenv'` (or `ncclient`, `requests`) | The virtual environment is not active. Run `.venv\Scripts\activate` first. |
-| `No module named bot.__main__` | Your copy is out of date. Run `git checkout main` and `git pull`. |
-| `WEBEX_ROOM_ID is not set` or `WEBEX_BOT_TOKEN is not set` | `.env` is missing or empty. See **Local settings**. |
-| `❌ Could not apply the change: ...` timeout or connection error | The router is off or unreachable. Check the VM is running, `GigabitEthernet1` is `up/up`, `DEVICE_HOST` matches its address and `netconf-yang` is on. |
-| `❌ ... Device refused one or more commands` on `/description` | The interface does not exist on the router. The lab CSR1000v may only have `GigabitEthernet1`; check with `show ip interface brief`. |
-| The bot does not reply in a group space | Mention it: `@NOVA /help`. In a group space it only receives messages that mention it. |
-| `Webex rate limit hit, waiting ...` | Webex asked the bot to slow down. It waits and carries on by itself. Make sure only one copy of the bot is running. |
-| Installing or importing `lxml` is blocked by Windows Application Control | `lxml` is needed by `ncclient`. Run NOVA on a machine where it is allowed, such as the DEVASC VM. |
+| Problem                                                                     | Fix                                                                                                                                                   |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ModuleNotFoundError: No module named 'dotenv'` (or `ncclient`, `requests`) | The virtual environment is not active. Run `.venv\Scripts\activate` first.                                                                            |
+| `No module named bot.__main__`                                              | Your copy is out of date. Run `git checkout main` and `git pull`.                                                                                     |
+| `WEBEX_ROOM_ID is not set` or `WEBEX_BOT_TOKEN is not set`                  | `.env` is missing or empty. See **Local settings**.                                                                                                   |
+| `❌ Could not apply the change: ...` timeout or connection error            | The router is off or unreachable. Check the VM is running, `GigabitEthernet1` is `up/up`, `DEVICE_HOST` matches its address and `netconf-yang` is on. |
+| `❌ ... Device refused one or more commands` on `/description`              | The interface does not exist on the router. The lab CSR1000v may only have `GigabitEthernet1`; check with `show ip interface brief`.                  |
+| The bot does not reply in a group space                                     | Mention it: `@NOVA /help`. In a group space it only receives messages that mention it.                                                                |
+| `Webex rate limit hit, waiting ...`                                         | Webex asked the bot to slow down. It waits and carries on by itself. Make sure only one copy of the bot is running.                                   |
+| Installing or importing `lxml` is blocked by Windows Application Control    | `lxml` is needed by `ncclient`. Run NOVA on a machine where it is allowed, such as the DEVASC VM.                                                     |
 
 ## Continuous integration (Jenkins)
 
@@ -259,10 +259,10 @@ After every build, Jenkins posts the result in the NOVA Webex space through `ci/
 
 The message links to the pull request or commit on GitHub, never to Jenkins, so the Jenkins address is not shared in the room. To turn it on, add two credentials in **Manage Jenkins > Credentials > System > Global credentials > Add Credentials**, both of kind **Secret text**:
 
-| ID                | Secret                                |
-| ----------------- | ------------------------------------- |
-| `webex-bot-token` | the bot token (`WEBEX_BOT_TOKEN`)     |
-| `webex-room-id`   | the room ID (`WEBEX_ROOM_ID`)         |
+| ID                | Secret                            |
+| ----------------- | --------------------------------- |
+| `webex-bot-token` | the bot token (`WEBEX_BOT_TOKEN`) |
+| `webex-room-id`   | the room ID (`WEBEX_ROOM_ID`)     |
 
 Without them, builds still run and the notification is skipped. A Webex problem never changes the build result.
 
